@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nord Mini-Fullstack Interface</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f6f9; color: #333; margin: 40px; }
+        .container { max-width: 600px; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin: 0 auto; }
+        h1 { color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; text-align: center; }
+        .section { margin-bottom: 25px; padding: 15px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fafafa; }
+        h3 { margin-top: 0; color: #1e3a8a; }
+        input { width: 100%; padding: 8px; margin: 6px 0 12px 0; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 4px; }
+        button { background-color: #2563eb; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; }
+        button:hover { background-color: #1d4ed8; }
+        .console-box { background: #0f172a; color: #38bdf8; padding: 15px; font-family: monospace; border-radius: 6px; min-height: 50px; white-space: pre-wrap; word-break: break-all; margin-top: 15px; }
+        .token-display { color: #22c55e; font-weight: bold; word-break: break-all; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Nord Motion Mini-Fullstack Demo</h1>
+    
+    <div class="section">
+        <h3>1. Frontend Form: Register User (POST /api/users)</h3>
+        <input type="text" id="regName" placeholder="Full Name (e.g., Bartholomew Ebuka)">
+        <input type="email" id="regEmail" placeholder="Email (e.g., ebuka@nord.com)">
+        <input type="password" id="regPassword" placeholder="Password">
+        <button onclick="registerUser()">Click to Submit Registration</button>
+    </div>
+
+    <div class="section">
+        <h3>2. Frontend Form: Authentication (POST /api/auth/login)</h3>
+        <input type="email" id="loginEmail" placeholder="Email">
+        <input type="password" id="loginPassword" placeholder="Password">
+        <button onclick="loginUser()">Click to Authenticate Login</button>
+        <p>Stored Frontend JWT Token: <span id="tokenDisplay" class="token-display">None (Log in first)</span></p>
+    </div>
+
+    <div class="section">
+        <h3>3. Secure Fetch Request (GET /api/users/me)</h3>
+        <p>Uses the stored memory token inside an HTTP Authorization Header to request your user profile.</p>
+        <button style="background-color: #059669;" onclick="fetchProfile()">Execute Profile Query</button>
+    </div>
+
+    <h4>HTTP Communication Terminal (JSON Response Data):</h4>
+    <div id="terminalOutput" class="console-box">Awaiting action from frontend user clicks...</div>
+</div>
+
+<script>
+    // Frontend State Storage (Lives temporarily in your browser memory)
+    let clientAccessToken = "";
+
+    const outputLog = (data) => {
+        document.getElementById("terminalOutput").innerText = JSON.stringify(data, null, 2);
+    };
+
+    // 1. AJAX/Fetch Function for User Creation
+    async function registerUser() {
+        const payload = {
+            full_name: document.getElementById("regName").value,
+            email: document.getElementById("regEmail").value,
+            password: document.getElementById("regPassword").value
+        };
+
+        // The Frontend maps out the HTTP Endpoint URL & method, converting data to a JSON string
+        const response = await fetch('/api/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload) 
+        });
+        const responseJson = await response.json();
+        outputLog(responseJson);
+    }
+
+    // 2. AJAX/Fetch Function for Authentication Logins
+    async function loginUser() {
+        const payload = {
+            email: document.getElementById("loginEmail").value,
+            password: document.getElementById("loginPassword").value
+        };
+
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const responseJson = await response.json();
+        
+        if(response.ok) {
+            // Save token inside frontend variables
+            clientAccessToken = responseJson.access_token;
+            document.getElementById("tokenDisplay").innerText = clientAccessToken;
+        }
+        outputLog(responseJson);
+    }
+
+    // 3. AJAX/Fetch Function for Requesting Private User Records
+    async function fetchProfile() {
+        const response = await fetch('/api/users/me', {
+            method: 'GET',
+            headers: { 
+                // Bundling our verified JWT key securely in standard HTTP Bearer syntax
+                'Authorization': `Bearer ${clientAccessToken}` 
+            }
+        });
+        const responseJson = await response.json();
+        outputLog(responseJson);
+    }
+</script>
+</body>
+</html>
